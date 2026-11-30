@@ -62,7 +62,7 @@ async function loadData() {
         supabaseClient.from("saas_clients").select("id,barbershop_id,name,segment,contact_name,owner_email,phone,plan,monthly_fee,origin,notes,status,invite_status,user_count,client_count,appointment_count,business_revenue,created_at").is("deleted_at", null).order("created_at", { ascending: true }).limit(500),
         supabaseClient.from("saas_plans").select("id,product_id,code,name,menu_offer_code,monthly_fee,annual_fee,active,description,features,featured,display_order,max_users,max_professionals,max_services").order("display_order"),
         supabaseClient.from("platform_products").select("id,code,name,launch_state,display_order").eq("active",true).order("display_order"),
-        supabaseClient.from("platform_subscriptions").select("id,billing_customer_id,product_id,plan_id,status,base_amount,current_period_end").order("created_at",{ascending:false}).limit(2000),
+        supabaseClient.from("platform_subscriptions").select("id,billing_customer_id,product_id,plan_id,status,base_amount,current_period_end,tester_kind,tester_note").order("created_at",{ascending:false}).limit(2000),
         supabaseClient.functions.invoke("platform-users", { body: { action: "list" } }),
         supabaseClient.from("billing_customers").select("id,saas_client_id,billing_email,payment_method,billing_day").limit(1000),
         supabaseClient.from("platform_invoices").select("id,invoice_number,billing_customer_id,status,issue_date,due_date,subtotal,discount_total,credit_total,total,paid_total,refunded_total,notes,is_monthly_waived,created_at").order("created_at", { ascending: false }).limit(1000),
@@ -139,7 +139,7 @@ function renderBusinesses() {
         const meta = SEGMENTS[business.segment] || SEGMENTS.Outro;
         return `<tr><td><button class="business-link" data-action="detail" data-id="${business.id}"><span class="business-symbol" style="--segment-color:${meta.color}">${adminIcon("store")}</span><strong>${escapeHtml(business.name)}</strong></button></td>
         <td>${escapeHtml(OgritechCatalogProfiles.label(business.segment))}</td><td>${escapeHtml(business.contact_name)}</td><td><strong>${escapeHtml(business.phone || "Telefone pendente")}</strong><br><small>${escapeHtml(business.owner_email || "E-mail pendente")}</small></td><td><span class="origin-badge">${escapeHtml(business.origin)}</span></td>
-        <td><span class="plan-badge">${escapeHtml(isMenuBusiness(business) ? business.plan : "Histórico · " + business.plan)}</span></td><td>${money.format(business.monthly_fee)}</td><td><span class="${business.status === "Ativo" ? "active-badge" : "suspended-badge"}">${escapeHtml(business.status)}</span></td>
+        <td><span class="plan-badge">${escapeHtml(isMenuBusiness(business) ? business.plan : "Histórico · " + business.plan)}</span>${products.map(product => subscriptionFor(business,product)).find(subscription => subscription?.tester_kind) ? '<br><small>Isenção administrativa</small>' : ''}</td><td>${money.format(business.monthly_fee)}</td><td><span class="${business.status === "Ativo" ? "active-badge" : "suspended-badge"}">${escapeHtml(business.status)}</span></td>
         <td><div class="admin-row-actions"><button data-action="operate" data-id="${business.id}" ${canOperateMenu(business) ? "" : 'disabled title="A operação exige uma assinatura de catálogo com acesso ativo"'}>${adminIcon("arrow")}Abrir painel</button><button data-action="open-menu" data-id="${business.id}" title="Visualizar cardápio público em uma nova aba">${adminIcon("book")}Abrir cardápio</button><button data-action="edit" data-id="${business.id}">${adminIcon("edit")}Editar</button><button class="danger" data-action="delete" data-id="${business.id}">${adminIcon("archive")}Arquivar</button></div></td></tr>`;
     }).join("");
     $("businessEmpty").classList.toggle("hidden", filtered.length > 0);
@@ -259,11 +259,47 @@ function renderProductAccess() {
         const plan = plans.find((item) => item.id === subscription?.plan_id) || plans.find((item) => item.product_id === product.id && item.active !== false);
         const status = subscription?.status || 'not_subscribed';
         const canActivate = business && plan && product.code === 'menu';
-        const action = subscription
+        let action = subscription
             ? `<button data-product-action="change_offer" data-product-code="${product.code}">Alterar plano</button><button type="button" data-subscription-adjustment="refund" data-subscription-id="${subscription.id}">Devolver mensalidade</button><button type="button" data-subscription-adjustment="waive" data-subscription-id="${subscription.id}">Abonar mensalidade</button><button class="danger" data-product-action="cancel" data-product-code="${product.code}" data-plan-id="${plan?.id || ''}">Cancelar</button>`
             : canActivate ? `<button data-product-action="activate" data-product-code="${product.code}" data-plan-id="${plan.id}">Ativar</button>` : '<span>Plano indisponível</span>';
-        return `<tr><td><strong>${escapeHtml(product.name)}</strong><br><small>${escapeHtml(product.launch_state)}</small></td><td><select data-admin-offer aria-label="Plano do negócio">${plans.filter(item => item.product_id === product.id && (item.active !== false || item.id === plan?.id)).map(item => `<option value="${escapeHtml(item.id)}"${item.id === plan?.id ? ' selected' : ''}>${escapeHtml(item.name)} · ${money.format(item.monthly_fee)}/mês · ${OgritechOffers.format(OgritechOffers.forPlan(item).annualCents)}/ano</option>`).join('')}</select><small>Teste único de 14 dias; trocas preservam o prazo.</small></td><td>${subscription ? moneyPrecise.format(subscription.base_amount) : '—'}</td><td><span class="${subscription ? 'active-badge' : 'suspended-badge'}">${escapeHtml(productStatusLabels[status] || 'Não contratado')}</span></td><td><div class="admin-row-actions">${action}</div></td></tr>`;
+        if (subscription?.tester_kind) action = `<button data-product-action="change_offer" data-product-code="${product.code}">Alterar plano</button>`;
+        if (subscription) action += `<button type="button" data-tester-subscription="${subscription.id}">${subscription.tester_kind ? 'Consultar isenção' : 'Configurar isenção'}</button>`;
+        const exemption = subscription?.tester_kind === 'alpha' ? 'Alpha · isenção permanente' : subscription?.tester_kind === 'beta' ? 'Beta · sem cobrança até revogação' : '';
+        return `<tr><td><strong>${escapeHtml(product.name)}</strong><br><small>${escapeHtml(product.launch_state)}</small></td><td><select data-admin-offer aria-label="Plano do negócio">${plans.filter(item => item.product_id === product.id && (item.active !== false || item.id === plan?.id)).map(item => `<option value="${escapeHtml(item.id)}"${item.id === plan?.id ? ' selected' : ''}>${escapeHtml(item.name)} · ${money.format(item.monthly_fee)}/mês · ${OgritechOffers.format(OgritechOffers.forPlan(item).annualCents)}/ano</option>`).join('')}</select><small>${exemption || 'Teste único de 14 dias; trocas preservam o prazo.'}</small></td><td>${subscription ? moneyPrecise.format(subscription.base_amount) : '—'}</td><td><span class="${subscription ? 'active-badge' : 'suspended-badge'}">${escapeHtml(productStatusLabels[status] || 'Não contratado')}</span></td><td><div class="admin-row-actions">${action}</div></td></tr>`;
     }).join('');
+}
+
+function openTesterAccess(id) {
+    const subscription = subscriptions.find(item => item.id === id);
+    if (!subscription) return;
+    const customer = billingCustomers.find(item => item.id === subscription.billing_customer_id);
+    const business = businesses.find(item => item.id === customer?.saas_client_id);
+    $('testerSubscriptionId').value = id;
+    $('testerBusinessName').textContent = business?.name || 'Negócio';
+    $('testerKind').value = subscription.tester_kind || '';
+    $('testerNote').value = subscription.tester_note || '';
+    $('testerKind').disabled = subscription.tester_kind === 'alpha';
+    $('testerNote').readOnly = subscription.tester_kind === 'alpha';
+    $('saveTesterAccess').hidden = subscription.tester_kind === 'alpha';
+    $('testerAccessMessage').textContent = subscription.tester_kind === 'alpha' ? 'A isenção Alpha é permanente e não pode ser removida.' : '';
+    openAdminModal('testerAccessModal');
+}
+
+async function saveTesterAccess(event) {
+    event.preventDefault();
+    const button = $('saveTesterAccess');
+    if (button.disabled) return;
+    const id = $('testerSubscriptionId').value, kind = $('testerKind').value || null;
+    const current = subscriptions.find(item => item.id === id);
+    if (!kind && current?.tester_kind !== 'beta') { $('testerAccessMessage').textContent = 'Selecione Alpha ou Beta para conceder uma isenção.'; return; }
+    button.disabled = true; $('testerAccessMessage').textContent = 'Salvando isenção...';
+    try {
+        const { error } = await supabaseClient.rpc('platform_set_tester_access', { target_subscription_id: id, kind, note: $('testerNote').value.trim() });
+        if (error) throw error;
+        const selected = $('productBusinessFilter').value;
+        await loadData(); populateSelectors(); $('productBusinessFilter').value = selected; refreshViews(); closeModals();
+    } catch (error) { $('testerAccessMessage').textContent = error?.message || 'Não foi possível salvar a isenção.'; }
+    finally { button.disabled = false; }
 }
 
 async function changeProductSubscription(button) {
@@ -506,6 +542,8 @@ function bindEvents() {
     $("billingStatusFilter")?.addEventListener("change", () => { renderBilling(); decorateAdminTables(); });
     $("productBusinessFilter")?.addEventListener("change", () => { renderProductAccess(); decorateAdminTables(); });
     $("productAccessTableBody")?.addEventListener("click", (event) => { const button=event.target.closest('[data-product-action]'); if (button) changeProductSubscription(button); });
+    $("productAccessTableBody")?.addEventListener("click", event => { const button = event.target.closest('[data-tester-subscription]'); if (button) openTesterAccess(button.dataset.testerSubscription); });
+    $("testerAccessForm")?.addEventListener("submit", saveTesterAccess);
     $("invoiceBusiness")?.addEventListener("change", syncInvoiceBusiness);
     $("productAccessTableBody")?.addEventListener("click", event => {
         const button = event.target.closest("[data-subscription-adjustment]"); if (!button) return;

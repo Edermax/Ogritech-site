@@ -1,6 +1,6 @@
 -- Read-only production invariants. Update these expected values in the same
 -- commit that promotes a reviewed migration batch.
--- Release target: 115 migrations, latest platform_usage_analytics;
+-- Release target: 116 migrations, latest tester_billing_exemptions;
 -- no unprotected public tables, overlapping policies, or exposed definers.
 do $audit$
 declare
@@ -8,14 +8,14 @@ declare
     latest_name text;
 begin
     select count(*) into actual from supabase_migrations.schema_migrations;
-    if actual <> 115 then
-        raise exception 'Unexpected production migration count: %, expected 115', actual;
+    if actual <> 116 then
+        raise exception 'Unexpected production migration count: %, expected 116', actual;
     end if;
 
     select name into latest_name
     from supabase_migrations.schema_migrations
     order by version::numeric desc limit 1;
-    if latest_name is distinct from 'platform_usage_analytics' then
+    if latest_name is distinct from 'tester_billing_exemptions' then
         raise exception 'Unexpected production migration baseline: %', latest_name;
     end if;
 

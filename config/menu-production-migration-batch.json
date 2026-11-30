@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-19",
-  "baseline": "platform_usage_analytics",
+  "updatedAt": "2026-11-30",
+  "baseline": "tester_billing_exemptions",
   "strategy": "contiguous_tail",
   "authorized": true,
   "decision": "APPROVED",
@@ -18,7 +18,8 @@
   "productionDryRun": {
     "status": "APPLIED_NO_PENDING_MIGRATIONS",
     "reviewedAppliedNames": [
-      "platform_usage_analytics"
+      "platform_usage_analytics",
+      "tester_billing_exemptions"
     ],
     "expectedPendingNames": [],
     "applicationMethod": "Supabase apply_migration",
@@ -91,7 +92,8 @@
     "catalog_product_inventory",
     "catalog_quantity_distribution",
     "catalog_product_photo_limits",
-    "platform_usage_analytics"
+    "platform_usage_analytics",
+    "tester_billing_exemptions"
   ],
   "authorizationSource": "Usuário respondeu \"publica\" ao pedido explícito para aplicar a atualização no banco de produção e publicar o monitoramento do PR #157; depois pediu \"retome\".",
   "authorizationScope": "Aplicar platform_usage_analytics em produção e publicar o monitoramento do PR #157.",
@@ -157,7 +159,7 @@
   },
   "currentPromotion": {
     "status": "APPLIED_AND_VERIFIED",
-    "executedAt": "2026-11-19T14:28:14.074260+00:00",
+    "executedAt": "2026-11-19T11:28:14.07426-03:00",
     "migrations": [
       "platform_usage_analytics"
     ],
