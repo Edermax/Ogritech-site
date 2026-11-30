@@ -77,6 +77,9 @@ reset role;
 select extensions.lives_ok($$select public.backend_billing_payment_choice_release('eb300000-0000-4000-8000-000000000001',(select payment_selection_token from private.billing_signups where id='eb300000-0000-4000-8000-000000000001'))$$,'known completed checkout can release its own reservation');
 select extensions.throws_ok($$select public.backend_billing_payment_choice_claim('eb300000-0000-4000-8000-000000000001',now()-interval '1 day')$$,'40001',null,'stale checkout cannot charge a boundary changed by a waiver');
 update private.billing_signups set access_until=now()+interval '1 day' where id='eb300000-0000-4000-8000-000000000001';
+-- This scenario needs an unwaived month. At month-end, tomorrow may otherwise
+-- share the competence already waived by the earlier idempotency scenario.
+delete from public.subscription_month_waivers where subscription_id='eb900000-0000-4000-8000-000000000001';
 select extensions.ok(public.backend_billing_lifecycle_prepare_pix('eb300000-0000-4000-8000-000000000001') is not null,'billing worker reserves an upcoming Pix before the provider call');
 set local role authenticated;
 select extensions.throws_ok($$select public.platform_waive_subscription_month('eb900000-0000-4000-8000-000000000001',public.platform_subscription_finance('eb900000-0000-4000-8000-000000000001')->>'next_competence','')$$,'55000',null,'waiver cannot race Pix generation before its payment intent exists');
