@@ -1,5 +1,5 @@
 {
-  "auditedAt": "2026-11-19",
+  "auditedAt": "2026-11-30",
   "staging": {
     "projectRef": "fuesdztsvrkkgnbqhcxi",
     "expectedMigrationNames": [
@@ -117,7 +117,8 @@
       "catalog_product_inventory",
       "catalog_quantity_distribution",
       "catalog_product_photo_limits",
-      "platform_usage_analytics"
+      "platform_usage_analytics",
+      "tester_billing_exemptions"
     ],
     "remoteVersionAliases": {
       "standard_menu_contact_and_orders": "20261106001516",
@@ -151,7 +152,8 @@
       "catalog_product_inventory": "20261118123010",
       "catalog_quantity_distribution": "20261118225820",
       "catalog_product_photo_limits": "20261119011836",
-      "platform_usage_analytics": "20261119115857"
+      "platform_usage_analytics": "20261119115857",
+      "tester_billing_exemptions": "20261130203323"
     },
     "observedMigrationNames": [
       "create_core_schema",
@@ -268,17 +270,18 @@
       "catalog_product_inventory",
       "catalog_quantity_distribution",
       "catalog_product_photo_limits",
-      "platform_usage_analytics"
+      "platform_usage_analytics",
+      "tester_billing_exemptions"
     ],
-    "observationEvidence": "docs/evidencias/analytics-acessos-2026-11-19.md",
+    "observationEvidence": "docs/evidencias/tester-isencao-2026-11-30.md",
     "heldMigrations": []
   },
   "production": {
     "projectRef": "mvzcoaiiwytycdqcvydf",
-    "appliedThrough": "platform_usage_analytics",
+    "appliedThrough": "tester_billing_exemptions",
     "appliedOutOfOrder": [],
     "heldMigrations": [],
-    "observationEvidence": "docs/evidencias/analytics-publicacao-2026-11-19.md",
+    "observationEvidence": "docs/evidencias/tester-isencao-2026-11-30.md",
     "remoteVersionAliases": {
       "billing_rejected_email_event": "20261003162614",
       "business_whatsapp_shares": "20261107143521",
@@ -310,7 +313,8 @@
       "catalog_product_inventory": "20261118155812",
       "catalog_quantity_distribution": "20261119000747",
       "catalog_product_photo_limits": "20261119104818",
-      "platform_usage_analytics": "20261119142006"
+      "platform_usage_analytics": "20261119142006",
+      "tester_billing_exemptions": "20261130203549"
     }
   }
 }

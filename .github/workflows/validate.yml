@@ -57,6 +57,7 @@ jobs:
       - run: node scripts/admin-notifications-browser.cjs
       - run: node scripts/configurable-plans-browser.cjs
       - run: node scripts/subscription-adjustments-browser.cjs
+      - run: node scripts/tester-access-browser.cjs
       - run: node scripts/split-offers-browser.mjs
       - run: npm run test:catalog-browser
       - run: node scripts/catalog-inventory-browser.mjs
